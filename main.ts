@@ -120,6 +120,10 @@ await runBars({
         const room = state.weightRoom(symbol);
         const notional = slice < room ? slice : room;
         const spend = notional < state.cash ? notional : state.cash;
+        // Skip thin pools: if the estimated price impact of this buy
+        // alone exceeds 150 bps, the fill cost eats the signal.
+        const impact = state.impactBps(symbol, spend);
+        if (impact !== null && impact > 150n) continue;
         if (spend >= minNotional && spend > 0n) {
           orders.push({ side: 'buy', symbol, notional_quote_units: spend, max_slippage_bps: MAX_SLIPPAGE_BPS });
           const p = price.get(symbol);
